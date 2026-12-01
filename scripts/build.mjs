@@ -276,6 +276,15 @@ function eventPrep(e) {
   </section>
 `;
 }
+
+// 忍者AdMax（2026-12-02〜）。PCとスマホで別の広告枠IDを使う。オーバーレイなし・インラインのみ
+const ADMAX = { pref: { sp: "295bd876c2c38f314308d8dac11fff2e", pc: "16a1b25beeeaae0b6c4740243148c856" }, event: { sp: "8cb17a7cd65a6242b0cce5fb360f61fc", pc: "e78a15be7cddef295666ae173def2c69" } };
+function adSlot(kind) {
+  const a = ADMAX[kind]; if (!a) return "";
+  return `  <aside class="adslot" aria-label="広告"><span class="adlbl">広告</span><div class="admax-ads" data-admax-sp="${a.sp}" data-admax-pc="${a.pc}" style="display:inline-block;"></div></aside>
+  <script>(function(){var d=document.currentScript.previousElementSibling.querySelector(".admax-ads");var id=window.matchMedia("(max-width:767px)").matches?d.getAttribute("data-admax-sp"):d.getAttribute("data-admax-pc");d.setAttribute("data-admax-id",id);(window.admaxads=window.admaxads||[]).push({admax_id:id,type:"banner"});if(!window.__admaxLoaded){window.__admaxLoaded=1;var s=document.createElement("script");s.src="https://adm.shinobi.jp/st/t.js";s.async=true;s.charset="utf-8";document.body.appendChild(s);}})();</script>
+`;
+}
 // ---------- 静的な星座カード（JSが動く前・検索エンジン向け）----------
 function staticCard(C) {
   const P = PLACES[TOKYO], ms = core.monthsAlt(C, P), maxAlt = 90 - Math.abs(P.lat - C.de);
@@ -375,7 +384,7 @@ PLACES.forEach((P, pi) => {
     desc, url: `/pref/${P.slug}/`, jsonld: [crumbsLD([["都道府県の星空", "/pref/"], [P.full + "の星空", null]]), { "@context": "https://schema.org", "@type": "WebPage", name: `${P.full}の今日の星空予報`, url: `${SITE.url}/pref/${P.slug}/`, ...(UPD ? { dateModified: UPD.iso } : {}) }]
   }) + topbar() + crumbs([["都道府県の星空", "/pref/"], [P.full]]) + `
   <section class="intro top-intro"><h1>${P.full}の今日の星空予報</h1>${UPD ? `<p class="upd">予報の更新：<time datetime="${UPD.iso}">${UPD.txt}</time>　雲の予報は3時間ごとに自動で更新しています</p>` : ""}${nevHTML}</section>
-` + appHTML({ pi }) + `
+` + appHTML({ pi }) + adSlot("pref") + `
   <section class="intro">
     <h2>${P.full}で星を見るなら</h2>
     <p>${P.full}の代表地点（${P.c}）の空の明るさは、9段階の「ボートル・スケール」で${P.b}ほどです。${easyTxt}。天の川を見たいときは、${esc(P.mw)}のような街明かりの少ない場所まで出かけるのがおすすめです。</p>
@@ -463,7 +472,7 @@ allEv.forEach(e => {
     <p>${e.tip}${/空全体/.test(e.tip)?"":"流れ星は放射点を中心に四方へ飛ぶので、放射点だけを見つめるより、空を広く見渡すのがコツです。"}目が暗さに慣れるまで15分ほどかかるので、スマホの画面はできるだけ見ないようにしましょう。</p>
   </section>
 ` + (YX ? `  <section class="intro extra">${YX.html}${YX.faq ? `<h3>よくある質問</h3><dl class="faq">${YX.faq.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join("")}</dl>` : ""}</section>
-` + (YX.prep ? eventPrep(e) : "") : "") + appHTML({ pi: TOKYO }) + `
+` + (YX.prep ? eventPrep(e) : "") : "") + appHTML({ pi: TOKYO }) + adSlot("event") + `
 ${EVENT_EXTRA[e.k] ? `  <section class="intro extra">${EVENT_EXTRA[e.k]}<p>見るときのコツは<a href="/guide/meteor/">流星群をたくさん見るコツ</a>で詳しく紹介しています。</p></section>` : ""}
   <section class="intro">
     <h2>都道府県ごとの見頃の時間</h2>
@@ -559,11 +568,11 @@ plain("/about/", "運営者情報", "運営者情報", `
 <h2>記事の作り方</h2>
 <p><a href="/guide/">星空観察ガイド</a>や星座・流星群の解説は、国立天文台やNASAなどの公的機関・研究機関が公開している情報や、天文学の一般的な知見をもとに、はじめての人にもわかりやすい言葉で書いています。数値（距離・明るさ・温度など）には観測や研究によって幅があるものもあるため、「約」「ほど」などの表現を使っています。内容に誤りを見つけた場合は、<a href="/contact/">お問い合わせ</a>からお知らせください。確認のうえ修正します。</p>
 <h2>広告について</h2>
-<p>当サイトは、運営費をまかなうためにアフィリエイト広告を利用しています。商品を紹介するページには、その旨を表示しています。紹介する商品は、星空観察や宇宙への興味に役立つかどうかを基準に選んでいます。</p>`);
+<p>当サイトは、運営費をまかなうためにアフィリエイト広告と、第三者配信の広告（忍者AdMax）を利用しています。広告は「広告」と表示し、予報や本文の読みやすさを損なわない位置に置いています。商品を紹介するページには、その旨を表示しています。紹介する商品は、星空観察や宇宙への興味に役立つかどうかを基準に選んでいます。</p>`);
 
 plain("/privacy/", "プライバシーポリシー", "プライバシーポリシー", `
 <h2>広告について</h2>
-<p>当サイトでは、第三者配信の広告サービス（Google アドセンス）を利用しています。広告配信事業者は、ユーザーの興味に応じた広告を表示するために Cookie（クッキー）を使用することがあります。Cookie を無効にする方法や Google アドセンスに関する詳細は、<a href="https://policies.google.com/technologies/ads?hl=ja" target="_blank" rel="noopener">広告 – ポリシーと規約 – Google</a> をご覧ください。</p>
+<p>当サイトでは、第三者配信の広告サービス「忍者AdMax」（忍者ツールズ株式会社）を利用しています。広告配信事業者は、ユーザーの興味に応じた広告を表示するために Cookie（クッキー）を使用することがあります。Cookie はブラウザの設定で無効にできます。忍者AdMaxでの情報の取り扱いについては、<a href="https://www.ninja.co.jp/privacy/" target="_blank" rel="noopener">忍者ツールズのプライバシーポリシー</a>をご覧ください。</p>
 <h2>アフィリエイトについて</h2>
 <p>当サイトはアフィリエイト広告を利用しています。当サイトは Amazon.co.jp を宣伝しリンクすることによってサイトが紹介料を獲得できる手段を提供することを目的に設定されたアフィリエイトプログラムである、Amazon アソシエイト・プログラムの参加者です。</p>
 <h2>アクセス解析について</h2>
