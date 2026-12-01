@@ -279,7 +279,7 @@ function eventPrep(e) {
 
 // 忍者AdMax（2026-12-02〜）。PCとスマホで別の広告枠IDを使う。オーバーレイなし・インラインのみ
 const ADMAX = { pref: { sp: "295bd876c2c38f314308d8dac11fff2e", pc: "16a1b25beeeaae0b6c4740243148c856" }, event: { sp: "8cb17a7cd65a6242b0cce5fb360f61fc", pc: "e78a15be7cddef295666ae173def2c69" } };
-function adSlot(kind) {
+function adSlot(kind) { return ""; 
   const a = ADMAX[kind]; if (!a) return "";
   return `  <aside class="adslot" aria-label="広告"><span class="adlbl">広告</span><div class="admax-ads" data-admax-sp="${a.sp}" data-admax-pc="${a.pc}" style="display:inline-block;"></div></aside>
   <script>(function(){var d=document.currentScript.previousElementSibling.querySelector(".admax-ads");var id=window.matchMedia("(max-width:767px)").matches?d.getAttribute("data-admax-sp"):d.getAttribute("data-admax-pc");d.setAttribute("data-admax-id",id);(window.admaxads=window.admaxads||[]).push({admax_id:id,type:"banner"});if(!window.__admaxLoaded){window.__admaxLoaded=1;var s=document.createElement("script");s.src="https://adm.shinobi.jp/st/t.js";s.async=true;s.charset="utf-8";document.body.appendChild(s);}})();</script>
