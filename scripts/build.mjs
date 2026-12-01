@@ -198,7 +198,7 @@ function targetPanel(staticCard = "") {
   </section>`;
 }
 
-function appHTML({ pi = TOKYO, targetFirst = false, staticCard = "", qTag = "div" } = {}) {
+function appHTML({ pi = TOKYO, targetFirst = false, staticCard = "", qTag = "div", noKit = false } = {}) {
   const target = targetPanel(staticCard);
   return `  <div class="days" id="days"></div>
   <div id="alert" hidden></div>
@@ -241,7 +241,7 @@ ${targetFirst ? "" : target}
     <h2>これからの天体イベント</h2>
     <div class="evwrap">
       <ul class="ev" id="events"></ul>
-      ${kitHTML()}
+      ${noKit ? "" : kitHTML()}
     </div>
   </section>
 
@@ -472,9 +472,9 @@ allEv.forEach(e => {
     <p>${e.tip}${/空全体/.test(e.tip)?"":"流れ星は放射点を中心に四方へ飛ぶので、放射点だけを見つめるより、空を広く見渡すのがコツです。"}目が暗さに慣れるまで15分ほどかかるので、スマホの画面はできるだけ見ないようにしましょう。</p>
   </section>
 ` + (YX ? `  <section class="intro extra">${YX.html}${YX.faq ? `<h3>よくある質問</h3><dl class="faq">${YX.faq.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join("")}</dl>` : ""}</section>
-` + (YX.prep ? eventPrep(e) : "") : "") + appHTML({ pi: TOKYO }) + adSlot("event") + `
+` + (YX.prep ? eventPrep(e) : "") : "") + appHTML({ pi: TOKYO, noKit: !!(YX && YX.prep) }) + `
 ${EVENT_EXTRA[e.k] ? `  <section class="intro extra">${EVENT_EXTRA[e.k]}<p>見るときのコツは<a href="/guide/meteor/">流星群をたくさん見るコツ</a>で詳しく紹介しています。</p></section>` : ""}
-  <section class="intro">
+${adSlot("event")}  <section class="intro">
     <h2>都道府県ごとの見頃の時間</h2>
     <p class="sub">${dd >= 0 && dd <= 8 ? "雲の予報を含めた" : "雲を考えず、空の暗さ・放射点の高さ・月明かりから計算した"}見頃の時間帯です（各県の代表地点）。</p>
     <div class="tablewrap"><table class="evtable"><thead><tr><th>都道府県</th><th>見頃の時間</th></tr></thead><tbody>${rows}</tbody></table></div>
