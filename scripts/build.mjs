@@ -254,6 +254,28 @@ ${giftCard()}
   </section>`;
 }
 
+
+// 流星群ページの「見に行く準備」（防寒・双眼鏡・宿）。2026-12-02〜、ふたご座2026で試験
+function eventPrep(e) {
+  const m = SITE.moshimoTravel;
+  const items = [
+    ["カイロ・ブランケット", "12月中旬の夜は0℃近くまで下がる場所も。1時間じっと空を見ていると、体はかなり冷えます。", "アウトドア ブランケット"],
+    ["厚手のレジャーシート・銀マット", "寝転んで空全体を見るのがいちばんのコツ。地面からの冷えを防ぐ厚手のものがおすすめです。", "銀マット 厚手 アウトドア"],
+    ["赤いライト", "白い光を見ると、暗さに慣れた目が元に戻るまで時間がかかります。足元を照らすなら赤い光で。", "赤色ライト 天体観測"],
+    ["双眼鏡（7×50か8×42）", "流れ星は視野の広い肉眼で見るのがいちばん。双眼鏡は、待っている間にすばるやオリオン大星雲を見るのに向いています。", "双眼鏡 7x50 天体観測"]
+  ];
+  const spots = PLACES.filter(P => STAY_TRIAL.has(P.slug)).map(P => { const spot = P.mw.replace(/（.*?）/g, ""), kw = STAY_KW[P.mw] || spot.split("・")[0]; return `<a class="chip" href="${travelURL(kw)}" target="_blank" rel="sponsored nofollow noopener" referrerpolicy="no-referrer-when-downgrade">${esc(kw)}（${P.p}）</a>`; }).join("");
+  return `  <section class="intro prep">
+    <h2>${e.n}を見に行く準備</h2>
+    <p class="sub">PR（アフィリエイト広告を含みます）。リンク先は${shopNames()}の検索結果です。</p>
+    <ul class="prepkit">${items.map(([a, b, q]) => `<li><div><b>${a}</b><span>${b}</span></div>${shopBtns(q)}</li>`).join("")}</ul>
+    ${m ? `<h3>星のきれいな場所の近くに泊まる</h3>
+    <p>極大の夜はいちばん多いのが真夜中なので、暗い場所の近くに泊まれば、帰りの運転を気にせず明け方までゆっくり見られます。全国の星空で知られた場所の近くの宿を、楽天トラベルで探せます。</p>
+    <div class="chips">${spots}<a class="chip" href="${travelURL("星空")}" target="_blank" rel="sponsored nofollow noopener" referrerpolicy="no-referrer-when-downgrade">全国の「星空」の宿</a></div>
+    <img src="https://i.moshimo.com/af/i/impression?a_id=${m.a_id}&p_id=${m.p_id}&pc_id=${m.pc_id}&pl_id=${m.pl_id}" width="1" height="1" alt="" loading="lazy" style="border:none;position:absolute">` : ""}
+  </section>
+`;
+}
 // ---------- 静的な星座カード（JSが動く前・検索エンジン向け）----------
 function staticCard(C) {
   const P = PLACES[TOKYO], ms = core.monthsAlt(C, P), maxAlt = 90 - Math.abs(P.lat - C.de);
@@ -441,7 +463,7 @@ allEv.forEach(e => {
     <p>${e.tip}${/空全体/.test(e.tip)?"":"流れ星は放射点を中心に四方へ飛ぶので、放射点だけを見つめるより、空を広く見渡すのがコツです。"}目が暗さに慣れるまで15分ほどかかるので、スマホの画面はできるだけ見ないようにしましょう。</p>
   </section>
 ` + (YX ? `  <section class="intro extra">${YX.html}${YX.faq ? `<h3>よくある質問</h3><dl class="faq">${YX.faq.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join("")}</dl>` : ""}</section>
-` : "") + appHTML({ pi: TOKYO }) + `
+` + (YX.prep ? eventPrep(e) : "") : "") + appHTML({ pi: TOKYO }) + `
 ${EVENT_EXTRA[e.k] ? `  <section class="intro extra">${EVENT_EXTRA[e.k]}<p>見るときのコツは<a href="/guide/meteor/">流星群をたくさん見るコツ</a>で詳しく紹介しています。</p></section>` : ""}
   <section class="intro">
     <h2>都道府県ごとの見頃の時間</h2>

@@ -289,3 +289,15 @@ a:hover{color:var(--star)}
 .faq dd{margin:4px 0 0;color:var(--dim)}
 .extra h3{font-size:16px;margin:20px 0 6px}
 .nextev.zodiac b{display:inline}
+.prepkit{list-style:none;padding:0;margin:12px 0 4px;display:grid;gap:10px}
+.prepkit li{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.prepkit li div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.prepkit li span{font-size:13px;color:var(--dim)}
+.prepkit .shopbtns{flex-shrink:0}
+@media(max-width:600px){.prepkit li{flex-direction:column;align-items:stretch}}
+.prep .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.prep .chip{border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:6px 12px;font-size:13px;text-decoration:none}
+.prepkit .shopbtn{text-decoration:none;color:var(--sky);background:var(--gold);border-radius:999px;padding:6px 14px;font-size:13px;white-space:nowrap}
+.prepkit .shopbtn:hover{color:var(--sky);opacity:.88}
+.prepkit .shopbtn.alt{background:transparent;color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold)}
+@media(max-width:600px){.prepkit .shopbtns{justify-content:flex-start}}
