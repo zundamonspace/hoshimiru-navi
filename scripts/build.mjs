@@ -311,13 +311,22 @@ copyDir(path.join(SRC, "assets"), path.join(OUT, "assets"));
 copyDir(path.join(SRC, "data"), path.join(OUT, "data"));
 for (const f of fs.readdirSync(path.join(SRC, "static"))) fs.copyFileSync(path.join(SRC, "static", f), path.join(OUT, f));
 
+// トップの「次の流星群」（極大の10日前から当日まで表示。2026-12-05〜）
+function topNextEv() {
+  const t0 = Date.UTC(...core.jstNow());
+  const nev = core.eventsFrom(t0).filter(e => e.t >= t0 - core.DAY && e.t <= t0 + 10 * core.DAY).sort((a, b) => a.t - b.t)[0];
+  if (!nev) return "";
+  const x = new Date(nev.t);
+  return `  <section class="intro topnev"><div class="nextev"><span class="eb">次の流星群</span><b><a href="/event/${nev.slug}/">${nev.n}　${x.getUTCMonth() + 1}月${x.getUTCDate()}日(${core.WD[x.getUTCDay()]})の夜</a></b><p>${nev.rate}。都道府県ごとの見頃の時間は<a href="/event/${nev.slug}/">こちら</a></p></div></section>
+`;
+}
 // トップ
 write("/", head({
   title: `${SITE.name}｜今夜、星はいつ見える？全国の星空予報と星座ガイド`,
   desc: "今夜何時から星が見えるかを30分ごとに予報。全国47都道府県の星空、今夜見える星座の星図、88星座の見つけ方と神話、流星群の見頃の時間と方角が分かります。",
   url: "/",
   jsonld: [{ "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: SITE.url + "/" }]
-}) + topbar() + appHTML({ pi: TOKYO, qTag: "h1" }) + `
+}) + topbar() + topNextEv() + appHTML({ pi: TOKYO, qTag: "h1" }) + `
   <section class="intro">
     <h2>${SITE.name}について</h2>
     <p>${SITE.name}は、雲の予報・空の暗さ・月明かりを組み合わせて、星が見える時間を30分ごとに予報するサイトです。日の入り後に空が十分暗くなる時刻や、月が沈む時刻も場所ごとに計算しています。上の検索から都道府県を選ぶと、その場所の今夜の見頃と、見える星座の位置が分かります。</p>
@@ -462,12 +471,12 @@ allEv.forEach(e => {
   const rows = PLACES.map((P, pi) => `<tr><td><a href="/pref/${P.slug}/">${P.full}</a></td><td>${evWindow(e, pi, dd)}</td></tr>`).join("");
   const C = CONS.find(c => c.n === e.c), YX = e.t >= today - core.DAY ? EVENT_YEAR_EXTRA[e.slug] : null;
   write(`/event/${e.slug}/`, head({
-    title: `${e.n} ${e.y}の見頃はいつ？時間・方角・月明かり｜${SITE.name}`,
-    desc: `${e.n}の極大は${date}。${e.rate}。都道府県ごとの見頃の時間、流れ星が飛んでくる方向、月明かりの条件をまとめています。`,
+    title: (YX && YX.title) || `${e.n} ${e.y}の見頃はいつ？時間・方角・月明かり｜${SITE.name}`,
+    desc: (YX && YX.desc) || `${e.n}の極大は${date}。${e.rate}。都道府県ごとの見頃の時間、流れ星が飛んでくる方向、月明かりの条件をまとめています。`,
     url: `/event/${e.slug}/`,
     jsonld: [crumbsLD([["流星群カレンダー", "/event/"], [`${e.n} ${e.y}`, null]]), ...(YX && YX.faq ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: YX.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }] : [])]
   }) + topbar() + crumbs([["流星群カレンダー", "/event/"], [`${e.n} ${e.y}`]]) + `
-  <section class="intro top-intro"><h1>${e.n} ${e.y}の見頃</h1>${e.t < today - core.DAY ? (() => { const nx = allEv.find(z => z.k === e.k && z.t >= today); const nd = nx && new Date(nx.t); return `<div class="nextev"><span class="eb">この流星群は終わりました</span><b>${nx ? `次回は<a href="/event/${nx.slug}/">${nd.getUTCFullYear()}年${nd.getUTCMonth() + 1}月${nd.getUTCDate()}日の夜</a>です` : "次回の日程は流星群カレンダーで確認できます"}</b><p>今後の流星群は<a href="/event/">流星群カレンダー</a>にまとめています。</p></div>`; })() : ""}
+  <section class="intro top-intro"><h1>${(YX && YX.h1) || `${e.n} ${e.y}の見頃`}</h1>${e.t < today - core.DAY ? (() => { const nx = allEv.find(z => z.k === e.k && z.t >= today); const nd = nx && new Date(nx.t); return `<div class="nextev"><span class="eb">この流星群は終わりました</span><b>${nx ? `次回は<a href="/event/${nx.slug}/">${nd.getUTCFullYear()}年${nd.getUTCMonth() + 1}月${nd.getUTCDate()}日の夜</a>です` : "次回の日程は流星群カレンダーで確認できます"}</b><p>今後の流星群は<a href="/event/">流星群カレンダー</a>にまとめています。</p></div>`; })() : ""}
     <dl class="evfacts"><dt>極大</dt><dd>${date}の夜</dd><dt>流れる数</dt><dd>${e.rate}</dd><dt>放射点</dt><dd><a href="/seiza/${C ? C.slug : ""}/">${e.c}</a>の方向</dd><dt>月明かり</dt><dd>${f < .3 ? "少なめで好条件" : f < .65 ? "やや邪魔" : "強め"}（月の輝き${Math.round(f * 100)}%）</dd></dl>
     <p>${e.tip}${/空全体/.test(e.tip)?"":"流れ星は放射点を中心に四方へ飛ぶので、放射点だけを見つめるより、空を広く見渡すのがコツです。"}目が暗さに慣れるまで15分ほどかかるので、スマホの画面はできるだけ見ないようにしましょう。</p>
   </section>

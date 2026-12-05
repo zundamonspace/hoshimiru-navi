@@ -303,3 +303,5 @@ a:hover{color:var(--star)}
 @media(max-width:600px){.prepkit .shopbtns{justify-content:flex-start}}
 .adslot{display:block;text-align:center;margin:28px auto;max-width:336px;min-height:270px}
 .adslot .adlbl{display:block;font-size:11px;color:var(--dim);margin-bottom:4px;letter-spacing:.1em}
+.topnev{padding-top:8px;padding-bottom:0}
+.topnev .nextev{margin:0}
