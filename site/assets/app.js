@@ -73,7 +73,7 @@ function render(){
 }
 
 const meteorWindow=e=>meteorWindowAt(e,st.place,e.dd,WEATHER);
-function renderAlert(e){const box=$("alert");if(!e||e.dd>7){box.hidden=true;return}box.hidden=false;
+function renderAlert(e){const box=$("alert"),tn=document.querySelector(".topnev");if(!e||e.dd>7){box.hidden=true;if(tn)tn.hidden=false;return}box.hidden=false;if(tn)tn.hidden=true;
   const x=new Date(e.t),date=`${x.getUTCMonth()+1}/${x.getUTCDate()}(${WD[x.getUTCDay()]})`;
   if(e.dd<=1){const{best,slots}=meteorWindow(e);const f=illum(e.t+16*3600e3).f;
     const win=best?`${nx(slots[best.a].t)}${fmt(slots[best.a].t)}〜${nx(slots[best.b].t+1800e3)}${fmt(slots[best.b].t+1800e3)}`:null;

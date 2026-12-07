@@ -198,12 +198,12 @@ function targetPanel(staticCard = "") {
   </section>`;
 }
 
-function appHTML({ pi = TOKYO, targetFirst = false, staticCard = "", qTag = "div", noKit = false } = {}) {
+function appHTML({ pi = TOKYO, targetFirst = false, staticCard = "", qTag = "div", noKit = false, afterAnswer = "", giftUp = false } = {}) {
   const target = targetPanel(staticCard);
   return `  <div class="days" id="days"></div>
   <div id="alert" hidden></div>
 ${answerHTML(pi, qTag)}
-${targetFirst ? target : ""}
+${afterAnswer}${targetFirst ? target : ""}
   <section>
     <h2>30分ごとの見え具合</h2>
     <p class="sub">棒をタップすると、その時刻の空が下の星図に出ます。</p>
@@ -245,7 +245,7 @@ ${targetFirst ? "" : target}
     </div>
   </section>
 
-${giftCard()}
+${giftUp ? "" : giftCard()}
   <section class="notify" aria-label="お知らせの受け取り方">
     <div><h2>見逃さないために</h2><p class="sub">無料。登録やアプリのインストールはいりません。</p></div>
     <div class="ways">
@@ -278,7 +278,7 @@ function eventPrep(e) {
 }
 
 // 忍者AdMax（2026-12-02〜）。PCとスマホで別の広告枠IDを使う。オーバーレイなし・インラインのみ
-const ADMAX = { pref: { sp: "295bd876c2c38f314308d8dac11fff2e", pc: "16a1b25beeeaae0b6c4740243148c856" }, event: { sp: "8cb17a7cd65a6242b0cce5fb360f61fc", pc: "e78a15be7cddef295666ae173def2c69" } };
+const ADMAX = { top: { sp: "0fc022abd20e499d8ab9d4001eb17e14", pc: "bc75619e6d9ae6910dd4f2d238bc1178" }, pref: { sp: "295bd876c2c38f314308d8dac11fff2e", pc: "16a1b25beeeaae0b6c4740243148c856" }, event: { sp: "8cb17a7cd65a6242b0cce5fb360f61fc", pc: "e78a15be7cddef295666ae173def2c69" } };
 function adSlot(kind) {
   const a = ADMAX[kind]; if (!a) return "";
   return `  <aside class="adslot" aria-label="広告"><span class="adlbl">広告</span><div class="admax-ads" data-admax-sp="${a.sp}" data-admax-pc="${a.pc}" style="display:inline-block;"></div></aside>
@@ -326,7 +326,11 @@ write("/", head({
   desc: "今夜何時から星が見えるかを30分ごとに予報。全国47都道府県の星空、今夜見える星座の星図、88星座の見つけ方と神話、流星群の見頃の時間と方角が分かります。",
   url: "/",
   jsonld: [{ "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: SITE.url + "/" }]
-}) + topbar() + topNextEv() + appHTML({ pi: TOKYO, qTag: "h1" }) + `
+}) + topbar() + topNextEv() + (() => {
+  // 12/24まで：プレゼント欄を予報の答えの直下に上げ、その下にAdMax（責任者決定 12/7）。12/25以降はプレゼント欄だけ元の位置に戻る（広告は答えの直下に残る）
+  const [y, mo, d] = core.jstNow(); const giftSeason = y === 2026 && mo === 11 && d <= 24; // monthは0始まり
+  return appHTML({ pi: TOKYO, qTag: "h1", giftUp: giftSeason, afterAnswer: (giftSeason ? giftCard() : "") + adSlot("top") });
+})() + `
   <section class="intro">
     <h2>${SITE.name}について</h2>
     <p>${SITE.name}は、雲の予報・空の暗さ・月明かりを組み合わせて、星が見える時間を30分ごとに予報するサイトです。日の入り後に空が十分暗くなる時刻や、月が沈む時刻も場所ごとに計算しています。上の検索から都道府県を選ぶと、その場所の今夜の見頃と、見える星座の位置が分かります。</p>
