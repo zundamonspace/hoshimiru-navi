@@ -481,7 +481,7 @@ allEv.forEach(e => {
     jsonld: [crumbsLD([["流星群カレンダー", "/event/"], [`${e.n} ${e.y}`, null]]), ...(YX && YX.faq ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: YX.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }] : [])]
   }) + topbar() + crumbs([["流星群カレンダー", "/event/"], [`${e.n} ${e.y}`]]) + `
   <section class="intro top-intro"><h1>${(YX && YX.h1) || `${e.n} ${e.y}の見頃`}</h1>${e.t < today - core.DAY ? (() => { const nx = allEv.find(z => z.k === e.k && z.t >= today); const nd = nx && new Date(nx.t); return `<div class="nextev"><span class="eb">この流星群は終わりました</span><b>${nx ? `次回は<a href="/event/${nx.slug}/">${nd.getUTCFullYear()}年${nd.getUTCMonth() + 1}月${nd.getUTCDate()}日の夜</a>です` : "次回の日程は流星群カレンダーで確認できます"}</b><p>今後の流星群は<a href="/event/">流星群カレンダー</a>にまとめています。</p></div>`; })() : ""}
-    <dl class="evfacts"><dt>極大</dt><dd>${date}の夜</dd><dt>流れる数</dt><dd>${e.rate}</dd><dt>放射点</dt><dd><a href="/seiza/${C ? C.slug : ""}/">${e.c}</a>の方向</dd><dt>月明かり</dt><dd>${f < .3 ? "少なめで好条件" : f < .65 ? "やや邪魔" : "強め"}（月の輝き${Math.round(f * 100)}%）</dd></dl>
+    <dl class="evfacts"><dt>極大</dt><dd>${(YX && YX.peak) || `${date}の夜`}</dd><dt>流れる数</dt><dd>${(YX && YX.rate) || e.rate}</dd><dt>放射点</dt><dd><a href="/seiza/${C ? C.slug : ""}/">${e.c}</a>の方向</dd><dt>月明かり</dt><dd>${f < .3 ? "少なめで好条件" : f < .65 ? "やや邪魔" : "強め"}（月の輝き${Math.round(f * 100)}%）</dd></dl>
     <p>${e.tip}${/空全体/.test(e.tip)?"":"流れ星は放射点を中心に四方へ飛ぶので、放射点だけを見つめるより、空を広く見渡すのがコツです。"}目が暗さに慣れるまで15分ほどかかるので、スマホの画面はできるだけ見ないようにしましょう。</p>
   </section>
 ` + (YX ? `  <section class="intro extra">${YX.html}${YX.faq ? `<h3>よくある質問</h3><dl class="faq">${YX.faq.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join("")}</dl>` : ""}</section>
