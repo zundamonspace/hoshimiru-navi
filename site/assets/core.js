@@ -357,7 +357,7 @@ function ease(C,P){if(P.b<=NEED[C.lv])return{ok:true,t:C.lv===1?`明るい星座
   return{ok:false,t:C.lv===2?`街なかだと一部しか見えません。少し郊外へ出ると形が分かります`:`暗い星が多いので、${P.mw}のような街明かりの少ない場所がおすすめ`}}
 
 const EVENTS=[
- {k:"quadrantids",d:[1,4],n:"しぶんぎ座流星群",info:"明け方。寒さ対策を",c:"うしかい座",ra:15.3,de:49,rate:"条件がよければ1時間に20個以上",tip:"見頃は明け方。真冬なので防寒をしっかり。"},
+ {k:"quadrantids",d:[1,4],pre:1,n:"しぶんぎ座流星群",info:"明け方。寒さ対策を",c:"うしかい座",ra:15.3,de:49,rate:"条件がよければ1時間に20個以上",tip:"見頃は明け方。真冬なので防寒をしっかり。"},
  {k:"lyrids",d:[4,22],n:"4月こと座流星群",info:"夜半すぎから明け方",c:"こと座",ra:18.1,de:34,rate:"1時間に数個ほど",tip:"放射点のこと座が高く昇る、夜明け前の2〜3時間がねらい目。"},
  {k:"eta-aquariids",d:[5,6],n:"みずがめ座η流星群",info:"夜明け前の東の空",c:"みずがめ座",ra:22.5,de:-1,rate:"日本では1時間に数個ほど",tip:"放射点が昇ってくる夜明け前の短い時間が勝負。ハレー彗星のちりが流れ星になる。"},
  {k:"perseids",d:[8,13],n:"ペルセウス座流星群",info:"三大流星群の一つ。夏休みに見やすい",c:"ペルセウス座",ra:3.2,de:58,rate:"条件がよければ1時間に30個以上",tip:"夜半を過ぎると数が増える。夏でも夜は冷えるので上着を一枚。"},
@@ -464,8 +464,9 @@ function figHTML(C){const F=FIG[C.n];
     ${items?`<ul class="stars">${items}</ul>`:`<p class="kv">目立つ明るい星はありません。全体の形で探す星座です。</p>`}</div>`}
 
 // ---- イベント ----
+// t は「見る夜」の日付。pre:1 は極大日の未明が見頃の流星群（しぶんぎ座）で、前日の夜〜極大日の明け方を見る夜とする
 function eventsFrom(today){const x=new Date(today+9*3600e3),y=x.getUTCFullYear();
-  return EVENTS.flatMap(e=>[y,y+1].map(yy=>({...e,y:yy,t:Date.UTC(yy,e.d[0]-1,e.d[1]),slug:`${e.k}-${yy}`})))}
+  return EVENTS.flatMap(e=>[y,y+1].map(yy=>({...e,y:yy,t:Date.UTC(yy,e.d[0]-1,e.d[1]-(e.pre||0)),slug:`${e.k}-${yy}`})))}
 function upcoming(){const[y,m,d]=jstNow(),today=Date.UTC(y,m,d);
   return eventsFrom(today).filter(e=>e.t>=today).sort((a,b)=>a.t-b.t).slice(0,5).map(e=>({...e,dd:Math.round((e.t-today)/DAY)}))}
 // その夜の流星群の見頃：空が暗く、放射点が高く、月明かりが弱い時間

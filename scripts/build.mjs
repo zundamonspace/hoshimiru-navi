@@ -308,8 +308,8 @@ function topNextEv() {
   const t0 = Date.UTC(...core.jstNow());
   const nev = core.eventsFrom(t0).filter(e => e.t >= t0 - core.DAY && e.t <= t0 + 10 * core.DAY).sort((a, b) => a.t - b.t)[0];
   if (!nev) return "";
-  const x = new Date(nev.t);
-  return `  <section class="intro topnev"><div class="nextev"><span class="eb">次の流星群</span><b><a href="/event/${nev.slug}/">${nev.n}　${x.getUTCMonth() + 1}月${x.getUTCDate()}日(${core.WD[x.getUTCDay()]})の夜</a></b><p>${nev.rate}。都道府県ごとの見頃の時間は<a href="/event/${nev.slug}/">こちら</a></p></div></section>
+  const x = new Date(nev.t), YX = EVENT_YEAR_EXTRA[nev.slug] || {}; // 年ごとの情報（国立天文台）があればそちらを出す
+  return `  <section class="intro topnev"><div class="nextev"><span class="eb">次の流星群</span><b><a href="/event/${nev.slug}/">${nev.n}　${YX.when || `${x.getUTCMonth() + 1}月${x.getUTCDate()}日(${core.WD[x.getUTCDay()]})の夜`}</a></b><p>${YX.rate || nev.rate}。都道府県ごとの見頃の時間は<a href="/event/${nev.slug}/">こちら</a></p></div></section>
 `;
 }
 // トップ
@@ -418,6 +418,21 @@ const TITLE_V2 = new Set(["orion", "taurus", "leo", "cassiopeia", "scorpius"]);
 // 星占いの12星座の期間（「やぎ座 いつ」などは誕生日の期間を探している人も多いため。2026-11-28〜試験）
 const ZODIAC = { aries: ["牡羊座", "3月21日〜4月19日"], taurus: ["牡牛座", "4月20日〜5月20日"], gemini: ["双子座", "5月21日〜6月21日"], cancer: ["蟹座", "6月22日〜7月22日"], leo: ["獅子座", "7月23日〜8月22日"], virgo: ["乙女座", "8月23日〜9月22日"], libra: ["天秤座", "9月23日〜10月23日"], scorpius: ["蠍座", "10月24日〜11月22日"], sagittarius: ["射手座", "11月23日〜12月21日"], capricornus: ["山羊座", "12月22日〜1月19日"], aquarius: ["水瓶座", "1月20日〜2月18日"], pisces: ["魚座", "2月19日〜3月20日"] };
 const ZODIAC_NOTE = new Set(["capricornus", "aquarius", "gemini"]);
+// 月ごとの見える時間帯の表（「オリオン座 何月」「おうし座 いつ」など時期を探す検索向け。2026-12-26〜 orion/taurus/sagittarius で試験、gemini/leo/virgo は比較用）
+const MONTH_TABLE = new Set(["orion", "taurus", "sagittarius"]);
+function monthTable(C, P) {
+  const [y] = core.jstNow(), hm = t => { const d = new Date(t + 9 * 3600e3); return `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+  const rows = Array.from({ length: 12 }, (_, m) => {
+    const t0 = Date.UTC(y, m, 15, 8, 0); // 15日 17:00 JST
+    let a = null, b = null, top = null;
+    for (let i = 0; i <= 13 * 6; i++) { const t = t0 + i * 600e3; if (core.sunAlt(t, P) < -12) { const alt = core.conPos(t, P, C).alt; if (alt >= 20) { if (a == null) a = t; b = t; if (!top || alt > top.alt) top = { t, alt }; } } }
+    const t21 = Date.UTC(y, m, 15, 12, 0), p21 = core.conPos(t21, P, C);
+    const nx = t => (new Date(t + 9 * 3600e3).getUTCDate() !== 15 ? "翌" : "");
+    return { m: m + 1, a, b, top, hrs: a ? (b - a) / 3600e3 : 0, txt: a ? `${nx(a)}${hm(a)}〜${nx(b)}${hm(b)}` : "夜は見えない（昼の空にある）", at21: p21.alt >= 20 ? `${core.dir(p21.az)}の${core.height(p21.alt)}` : "夜9時には見えない" };
+  });
+  const seen = rows.filter(r => r.hrs >= 1).map(r => r.m);
+  return { rows, seen };
+}
 CONS.forEach(C => {
   const P = PLACES[TOKYO], bm = core.bestMonths(C, P), months = core.monthRange(bm), fam = core.famousOf(C);
   const maxAlt = 90 - Math.abs(P.lat - C.de);
@@ -442,12 +457,22 @@ CONS.forEach(C => {
   const desc = invisible ? `${plainLead}`.slice(0, 160)
     : v2 ? `${C.short}${alias}は${circ ? `一年中見える星座で、特に${months}ごろの夜9時に${dir}の高いところ` : `${C.season.replace("の星座", "")}の星座。${months}ごろの夜9時に${dir}`}に見えます。今夜あなたの場所で何時にどの方角に見えるかを表示。見つけ方${fam.length ? `や${fam.slice(0, 2).join("・")}など有名な星` : ""}も紹介します。`.slice(0, 160)
     : `${C.short}${alias}はいつ見える？${circ ? "一年中見える星座で、" : ""}見頃は${months || "—"}の夜9時ごろ、${dir}。今夜あなたの場所で見える時刻と方角、見つけ方${fam.length ? `、${fam.slice(0, 2).join("・")}など有名な星` : ""}、神話を紹介します。`.slice(0, 160);
+  const MT = MONTH_TABLE.has(C.slug) && !C.mw && !invisible && !circ ? (() => {
+    const { rows, seen } = monthTable(C, P), mr = core.monthRange(seen);
+    const faq = [
+      [`${C.short}${alias}は何月に見える？`, `東京で夜のうちに見えるのは${mr}ごろです。特に見やすいのは${months}ごろで、夜9時ごろに${dir}に見えます。${shift}`],
+      [`${C.short}は今日何時に見える？`, `このページの上の予報で、今夜あなたの場所で${C.short}が見える時刻と方角、雲の予報が分かります。都道府県は上の検索から変えられます。`]
+    ];
+    const html = `<h2>${C.short}が見える時期と時間（月ごと）</h2><p class="sub">東京で毎月15日に、空が暗く、${C.short}が地平線から20度以上の高さにある時間帯です（当サイトで計算）。星座が昇る・沈む時刻は、月のはじめは表より1時間ほどおそく、月の終わりは1時間ほど早くなります。</p><div class="tablewrap"><table class="evtable"><thead><tr><th>月</th><th>見える時間帯</th><th>夜9時の位置</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.m}月</td><td>${r.txt}</td><td>${r.at21}</td></tr>`).join("")}</tbody></table></div><h3>よくある質問</h3><dl class="faq">${faq.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join("")}</dl>`;
+    return { faq, html };
+  })() : null;
   write(`/seiza/${C.slug}/`, head({
     title, desc, url: `/seiza/${C.slug}/`,
-    jsonld: [crumbsLD([["88星座", "/seiza/"], [C.short, null]])]
+    jsonld: [crumbsLD([["88星座", "/seiza/"], [C.short, null]]), ...(MT ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: MT.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }] : [])]
   }) + topbar() + crumbs([["88星座", "/seiza/"], [C.short]]) + `
   <section class="intro top-intro"><h1>${h1}</h1><p>${lead}</p>${ZODIAC_NOTE.has(C.slug) && ZODIAC[C.slug] ? `<div class="nextev zodiac"><b>星占いの「${ZODIAC[C.slug][0]}」の期間は？</b><br>星占い（誕生日の星座）の${ZODIAC[C.slug][0]}は、<b>${ZODIAC[C.slug][1]}ごろ</b>に生まれた人の星座です（区切りの日は年や占いによって1日ほど前後します）。これは「生まれた日に、太陽がその星座のあたりにあった」という意味なので、誕生日のころは${C.short}が昼の空にあって、夜空では見えません。夜空の${C.short}が見やすいのは、上のとおり${months}ごろの夜です。</div>` : ""}</section>
-` + appHTML({ pi: TOKYO, targetFirst: true, staticCard: staticCard(C) }) + (SEIZA_EXTRA[C.slug] ? `  <section class="intro extra">${SEIZA_EXTRA[C.slug]}</section>
+` + appHTML({ pi: TOKYO, targetFirst: true, staticCard: staticCard(C) }) + (MT ? `  <section class="intro extra">${MT.html}</section>
+` : "") + (SEIZA_EXTRA[C.slug] ? `  <section class="intro extra">${SEIZA_EXTRA[C.slug]}</section>
 ` : "") + footer() + tail({ target: C.n }), { priority: C.lv <= 2 ? 0.8 : 0.6, changefreq: "weekly" });
 });
 
@@ -459,7 +484,7 @@ write("/event/", head({
   desc: "主な流星群の極大日と見頃の時間、月明かりの条件をまとめた流星群カレンダー。都道府県ごとの見頃の時間も分かります。",
   url: "/event/", jsonld: [crumbsLD([["流星群カレンダー", "/event/"]])]
 }) + topbar() + crumbs([["流星群カレンダー"]]) + `<section class="intro"><h1>流星群カレンダー</h1><p>主な流星群の極大日（いちばん多く流れる日）と、その夜の月明かりの条件です。極大日は年によって1日ほど前後します。</p>
-<ul class="cards">${allEv.filter(e => e.t >= today).map(e => { const x = new Date(e.t), f = core.illum(e.t + 16 * 3600e3).f; return `<li><a href="/event/${e.slug}/"><b>${x.getUTCFullYear()}/${x.getUTCMonth() + 1}/${x.getUTCDate()} ${e.n}</b><span>${e.rate}・月明かり${f < .3 ? "少なめ" : f < .65 ? "やや邪魔" : "強い"}</span></a></li>`; }).join("")}</ul></section>` + footer() + tail({}), { priority: 0.8, changefreq: "daily" });
+<ul class="cards">${allEv.filter(e => e.t >= today).map(e => { const x = new Date(e.t), f = core.illum(e.t + 16 * 3600e3).f; return `<li><a href="/event/${e.slug}/"><b>${x.getUTCFullYear()}/${x.getUTCMonth() + 1}/${x.getUTCDate()}${e.pre ? `夜〜${e.d[0]}/${e.d[1]}明け方` : ""} ${e.n}</b><span>${e.rate}・月明かり${f < .3 ? "少なめ" : f < .65 ? "やや邪魔" : "強い"}</span></a></li>`; }).join("")}</ul></section>` + footer() + tail({}), { priority: 0.8, changefreq: "daily" });
 
 allEv.forEach(e => {
   const x = new Date(e.t), date = `${x.getUTCFullYear()}年${x.getUTCMonth() + 1}月${x.getUTCDate()}日(${core.WD[x.getUTCDay()]})`;
@@ -481,7 +506,7 @@ allEv.forEach(e => {
 ${EVENT_EXTRA[e.k] ? `  <section class="intro extra">${EVENT_EXTRA[e.k]}<p>見るときのコツは<a href="/guide/meteor/">流星群をたくさん見るコツ</a>で詳しく紹介しています。</p></section>` : ""}
   <section class="intro">
     <h2>都道府県ごとの見頃の時間</h2>
-    <p class="sub">${dd >= 0 && dd <= 8 ? "雲の予報を含めた" : "雲を考えず、空の暗さ・放射点の高さ・月明かりから計算した"}見頃の時間帯です（各県の代表地点）。</p>
+    <p class="sub">${dd >= 0 && dd <= 8 ? "雲の予報を含めた" : "雲を考えず、空の暗さ・放射点の高さ・月明かりから計算した"}見頃の時間帯です（各県の代表地点）。${e.pre ? `「翌」は${x.getUTCMonth() + 1}月${x.getUTCDate()}日の夜から明けた${e.d[0]}月${e.d[1]}日の未明のことです。` : ""}</p>
     <div class="tablewrap"><table class="evtable"><thead><tr><th>都道府県</th><th>見頃の時間</th></tr></thead><tbody>${rows}</tbody></table></div>
   </section>
 ` + footer() + tail({ target: e.c, day: dd >= 0 && dd <= 3 ? dd : undefined }), { priority: 0.8, changefreq: "daily" });
